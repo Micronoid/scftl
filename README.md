@@ -1,16 +1,7 @@
 # scftl
-**Simple Country Flag To Letter** — header-only C++11 library for converting between country flag emojis, ISO 3166-1 alpha-2 codes, and country names. 245 countries and territories included.
+Simple Country Flag To Letter
 
-## Install
-Just drop `scftl.hpp` into your project. No dependencies, no build step.
-
-```cpp
-#include "scftl.hpp"
-using namespace scftl;
-```
-
-## Example
-
+## Example:
 ```cpp
 #include <iostream>
 #include "scftl.hpp"
@@ -23,22 +14,22 @@ int main() {
                       "Probably you are from Netherlands?\n"
                       "Oh and I am from -> DE!";
 
-    // 🇪🇪 → "EE"
+    // Replace flag with code: 🇪🇪 → "EE"
     size_t pos = str.find("🇪🇪");
     if (pos != std::string::npos)
         str.replace(pos, 8, FtoL("🇪🇪"));
 
-    // 🇪🇸 → "Spain"
+    // Replace flag with country name: 🇪🇸 → "Spain"
     pos = str.find("🇪🇸");
     if (pos != std::string::npos)
         str.replace(pos, 8, FtoW("🇪🇸"));
 
-    // "Netherlands" → 🇳🇱
+    // Replace country name with flag: "Netherlands" → 🇳🇱
     pos = str.find("Netherlands");
     if (pos != std::string::npos)
         str.replace(pos, 11, WtoF("Netherlands"));
 
-    // "DE" → 🇩🇪
+    // Replace code with flag: "DE" → 🇩🇪
     pos = str.find("DE");
     if (pos != std::string::npos)
         str.replace(pos, 2, LtoF("DE"));
@@ -47,8 +38,7 @@ int main() {
     return 0;
 }
 ```
-
-**Output:**
+## Result:
 ```
 Hi! Here's a flag -> EE
 And another one -> Spain
@@ -56,40 +46,45 @@ Probably you are from 🇳🇱?
 Oh and I am from -> 🇩🇪!
 ```
 
-> ⚠️ Flag emojis are **8 bytes** in UTF-8 (2 regional indicator symbols × 4 bytes each). Use `replace(pos, 8, ...)`, not `replace(pos, 2, ...)`.
+> ⚠️ Flag emojis are **8 bytes** in UTF-8 (2 regional indicator symbols × 4 bytes each). Use `replace(pos, 8, ...)` — not `replace(pos, 2, ...)`.
 
-## Functions
+## Replace all flags in a string at once:
+```cpp
+std::string str = "I visited 🇩🇪 and 🇳🇱 last summer, also 🇯🇵!";
 
-### Detection
-| Function | Description |
-|---|---|
-| `isFlagIn(str)` | Returns `true` if the string contains a flag emoji |
-| `isCountryIn(input)` | Returns `true` if the input is a known flag, code, or name (case-insensitive) |
+replaceFlagsToCode(str);    // "I visited DE and NL last summer, also JP!"
+replaceFlagsToName(str);    // "I visited Germany and Netherlands last summer, also Japan!"
+replaceFlagsToName_l(str);  // "I visited germany and netherlands last summer, also japan!"
+```
 
-### Conversion
-| Function | Example |
-|---|---|
-| `FtoL(flag)` | 🇪🇪 → `"EE"` |
-| `FtoW(flag)` | 🇳🇱 → `"Netherlands"` |
-| `FtoW_l(flag)` | 🇳🇱 → `"netherlands"` |
-| `LtoF(code)` | `"EE"` → 🇪🇪 |
-| `LtoW(code)` | `"NL"` → `"Netherlands"` |
-| `LtoW_l(code)` | `"NL"` → `"netherlands"` |
-| `WtoF(name)` | `"Netherlands"` → 🇳🇱 |
-| `WtoL(name)` | `"Netherlands"` → `"NL"` |
+## Functions:
+`isFlagIn` - check if str contains a flag emoji
 
-### Extraction
-| Function | Description |
-|---|---|
-| `extractCode(str)` | Extracts the code from the first flag found in a string |
-| `extractCodes(str)` | Extracts codes from all flags found in a string |
+`FtoL` - Flag to Letters 🇪🇪 → `"EE"`
+`LtoF` - Letters to Flag `"EE"` → 🇪🇪
 
-### Dataset
-| Function | Description |
-|---|---|
-| `allCodes()` | Returns all known ISO codes: `["DE", "FR", ...]` |
-| `allNames()` | Returns all country names: `["Germany", "France", ...]` |
-| `allNames_l()` | Returns all country names lowercase: `["germany", "france", ...]` |
+`FtoW` - Flag to Word 🇳🇱 → `"Netherlands"`
+`FtoW_l` - Flag to Word lowercase 🇳🇱 → `"netherlands"`
 
-## Requirements
+`WtoF` - Word to Flag `"Netherlands"` → 🇳🇱
+`WtoL` - Word to Letters `"Netherlands"` → `"NL"`
+
+`LtoW` - Letters to Word `"NL"` → `"Netherlands"`
+`LtoW_l` - Letters to Word lowercase `"NL"` → `"netherlands"`
+
+`extractCode` - extract code from first flag in str
+`extractCodes` - extract codes from all flags in str
+
+`replaceFlagsToCode` - replace all flags in str with codes
+`replaceFlagsToName` - replace all flags in str with country names
+`replaceFlagsToName_l` - replace all flags in str with country names lowercase
+
+`allCodes` - returns all codes: `["DE", "FR", ...]`
+`allNames` - returns all country names: `["Germany", "France", ...]`
+`allNames_l` - returns all country names lowercase: `["germany", "france", ...]`
+`allFlags` - returns all flag emojis: `["🇩🇪", "🇫🇷", ...]`
+
+`isCountryIn` - check if input is a known country — accepts flag, code, or name (any case)
+
+## Requirements:
 C++11 or later
