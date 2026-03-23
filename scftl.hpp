@@ -6,6 +6,7 @@
 #include <vector>
 #include <cstdint>
 #include <unordered_map>
+#include <functional>
 #include <cctype>
 
 namespace scftl {
@@ -293,7 +294,7 @@ static const std::unordered_map<std::string, std::string> codeToName = {
     {"VU", "Vanuatu"},
     {"WF", "Wallis and Futuna"},
     {"WS", "Samoa"},
-    // Some other
+    // Other
     {"AQ", "Antarctica"},
     {"BV", "Bouvet Island"},
     {"GS", "South Georgia and the South Sandwich Islands"},
@@ -314,9 +315,30 @@ static std::unordered_map<std::string, std::string> nameToCode() {
     return result;
 }
 
-// ======================== Funcs ========================
+// ======================== internal ========================
 
-// is emoji 🇪🇪 in str
+// Walk through str and replace every flag using a converter function
+static std::string _replaceFlags(const std::string& str,
+                                  const std::function<std::string(uint32_t, uint32_t)>& converter) {
+    auto cp = utf8ToCodepoints(str);
+    std::string result;
+    const uint32_t BASE = 0x1F1E6;
+    for (size_t i = 0; i < cp.size(); i++) {
+        if (i + 1 < cp.size() &&
+            cp[i] >= BASE && cp[i] <= BASE + 25 &&
+            cp[i+1] >= BASE && cp[i+1] <= BASE + 25) {
+            result += converter(cp[i], cp[i+1]);
+            i++;
+        } else {
+            result += codepointToUtf8(cp[i]);
+        }
+    }
+    return result;
+}
+
+// ======================== funcs ========================
+
+// Is emoji flag in str
 inline bool isFlagIn(const std::string& str) {
     auto cp = utf8ToCodepoints(str);
     const uint32_t BASE = 0x1F1E6;
@@ -382,7 +404,7 @@ inline std::string LtoW_l(const std::string& code) {
     return result;
 }
 
-// Extract all flags from str and retirn codes
+// Extract codes from all flags in str
 inline std::vector<std::string> extractCodes(const std::string& str) {
     std::vector<std::string> result;
     auto cp = utf8ToCodepoints(str);
@@ -398,13 +420,40 @@ inline std::vector<std::string> extractCodes(const std::string& str) {
     return result;
 }
 
-// Extract code from first flag
+// Extract code from first flag in str
 inline std::string extractCode(const std::string& str) {
     auto codes = extractCodes(str);
     return codes.empty() ? "" : codes[0];
 }
 
-// get all codes
+// Replace all flags in str with their codes: "🇳🇱-server" → "NL-server"
+inline std::string replaceFlagsToCode(const std::string& str) {
+    return _replaceFlags(str, [](uint32_t c1, uint32_t c2) {
+        return regionalToCode(c1, c2);
+    });
+}
+
+// Replace all flags in str with country names: "🇳🇱-server" → "Netherlands-server"
+inline std::string replaceFlagsToName(const std::string& str) {
+    return _replaceFlags(str, [](uint32_t c1, uint32_t c2) {
+        std::string code = regionalToCode(c1, c2);
+        auto it = codeToName.find(code);
+        return (it != codeToName.end()) ? it->second : code;
+    });
+}
+
+// Replace all flags in str with country names lowercase: "🇳🇱-server" → "netherlands-server"
+inline std::string replaceFlagsToName_l(const std::string& str) {
+    return _replaceFlags(str, [](uint32_t c1, uint32_t c2) {
+        std::string code = regionalToCode(c1, c2);
+        auto it = codeToName.find(code);
+        std::string name = (it != codeToName.end()) ? it->second : code;
+        for (char& c : name) c = tolower(c);
+        return name;
+    });
+}
+
+// Get all known codes
 inline std::vector<std::string> allCodes() {
     std::vector<std::string> result;
     result.reserve(codeToName.size());
@@ -413,7 +462,7 @@ inline std::vector<std::string> allCodes() {
     return result;
 }
 
-// Returns all names of countries(Germany, Italia, etc)
+// Get all country names
 inline std::vector<std::string> allNames() {
     std::vector<std::string> result;
     result.reserve(codeToName.size());
@@ -422,7 +471,7 @@ inline std::vector<std::string> allNames() {
     return result;
 }
 
-// Returns all names of countries(denmark, brazil, etc)
+// Get all country names lowercase
 inline std::vector<std::string> allNames_l() {
     std::vector<std::string> result;
     result.reserve(codeToName.size());
@@ -434,21 +483,27 @@ inline std::vector<std::string> allNames_l() {
     return result;
 }
 
-// See if the country is in the library - accepts flag, code, or name (any case)
+// Get all flags as emoji strings
+inline std::vector<std::string> allFlags() {
+    std::vector<std::string> result;
+    result.reserve(codeToName.size());
+    for (const auto& pair : codeToName)
+        result.push_back(codeToRegional(pair.first));
+    return result;
+}
+
+// Check if input is a known country — accepts flag, code, or name (any case)
 inline bool isCountryIn(const std::string& input) {
     if (input.empty()) return false;
 
-    // There may be a flag (2 regional indicators)
     if (isFlagIn(input)) {
         std::string code = extractCode(input);
         return codeToName.find(code) != codeToName.end();
     }
 
-    // There may be a two-letter code
     if (input.length() == 2 && isupper(input[0]) && isupper(input[1]))
         return codeToName.find(input) != codeToName.end();
 
-    // Otherwise, the name of the country is converted to lowercase and searched.
     static auto nameToCodeMap = nameToCode();
     std::string lower = input;
     for (char& c : lower) c = tolower(c);
