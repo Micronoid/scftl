@@ -442,6 +442,7 @@ inline std::string replaceFlagsToName(const std::string& str) {
     });
 }
 
+
 // Replace all flags in str with country names lowercase: "🇳🇱-server" → "netherlands-server"
 inline std::string replaceFlagsToName_l(const std::string& str) {
     return _replaceFlags(str, [](uint32_t c1, uint32_t c2) {
@@ -451,6 +452,46 @@ inline std::string replaceFlagsToName_l(const std::string& str) {
         for (char& c : name) c = tolower(c);
         return name;
     });
+}
+
+// Replace all codes in str with country names: "NL-server" → "Netherlands-server"
+inline std::string replaceCodeToWord(const std::string& str) {
+    std::string result = str;
+    for (const auto& pair : codeToName) {
+        size_t pos = 0;
+        while ((pos = result.find(pair.first, pos)) != std::string::npos) {
+            // проверяем что это отдельное слово, а не часть другого
+            bool leftOk  = (pos == 0 || !isupper(result[pos - 1]));
+            bool rightOk = (pos + 2 >= result.size() || !isupper(result[pos + 2]));
+            if (leftOk && rightOk) {
+                result.replace(pos, 2, pair.second);
+                pos += pair.second.size();
+            } else {
+                pos += 2;
+            }
+        }
+    }
+    return result;
+}
+
+// Replace all codes in str with flags: "NL-server" → "🇳🇱-server"
+inline std::string replaceCodeToFlag(const std::string& str) {
+    std::string result = str;
+    for (const auto& pair : codeToName) {
+        size_t pos = 0;
+        while ((pos = result.find(pair.first, pos)) != std::string::npos) {
+            bool leftOk  = (pos == 0 || !isupper(result[pos - 1]));
+            bool rightOk = (pos + 2 >= result.size() || !isupper(result[pos + 2]));
+            if (leftOk && rightOk) {
+                std::string flag = codeToRegional(pair.first);
+                result.replace(pos, 2, flag);
+                pos += flag.size();
+            } else {
+                pos += 2;
+            }
+        }
+    }
+    return result;
 }
 
 // Get all known codes
