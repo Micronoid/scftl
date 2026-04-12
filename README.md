@@ -75,6 +75,8 @@ replaceFlagsToName_l(str);  // "I visited germany and netherlands last summer, a
 `extractCode` - extract code from first flag in str
 `extractCodes` - extract codes from all flags in str
 
+`replaceCodeToWord` - replace all codes in str with words
+`replaceCodeToFlag` - replace all codes in str with flags
 `replaceFlagsToCode` - replace all flags in str with codes
 `replaceFlagsToName` - replace all flags in str with country names
 `replaceFlagsToName_l` - replace all flags in str with country names lowercase
